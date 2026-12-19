@@ -2,7 +2,7 @@
 ## Title: |cff3987e5Corpo|rGreed
 ## Notes: Lean AH price charts: price history & candles for the items you track, home & neutral auction pools, favourites & lists, AH prices on tooltips (incl. dungeon journal). Uses TSM / Auctionator prices when installed.
 ## Author: Ruff
-## Version: 4.0
+## Version: 4.1
 ## OptionalDeps: Auctionator, TradeSkillMaster
 ## SavedVariables: CorpoGreedDB
 
@@ -12,6 +12,7 @@ Core.lua
 Scan.lua
 UI.lua
 Chart.lua
+Disenchant.lua
 Journal.lua
 Settings.lua
 Donate.lua
