@@ -1,31 +1,17 @@
 ## Interface: 16001
 ## Title: |cff3987e5Corpo|rGreed
-## Notes: Your own AH toolkit: full scans, price history, home & neutral auction pools, deals finder, sell/smelt/craft advisor, best crafts, favourites & custom lists, flip calculator, shopping list, sales log.
+## Notes: Lean AH price charts: price history & candles for the items you track, home & neutral auction pools, favourites & lists, AH prices on tooltips (incl. dungeon journal). Uses TSM / Auctionator prices when installed.
 ## Author: Ruff
-## Version: 3.5
+## Version: 4.0
 ## OptionalDeps: Auctionator, TradeSkillMaster
 ## SavedVariables: CorpoGreedDB
 
-Seed.lua
 Locale.lua
 Locales\Locales.xml
 Core.lua
 Scan.lua
-Inventory.lua
-Crafting.lua
 UI.lua
 Chart.lua
-Disenchant.lua
-Advisor.lua
-Deals.lua
-Shopping.lua
-Flip.lua
-Ledger.lua
-Farming.lua
-Session.lua
-Finance.lua
+Journal.lua
 Settings.lua
-BestCrafts.lua
-Trainer.lua
-Sell.lua
 Donate.lua

@@ -103,8 +103,13 @@ end
 -- db.daily[id][day] = lowest seen that day
 -- db.hist[id] = { {t, p, q}, ... }  (tracked + crafting-related items only)
 
+-- items you actually care about: tracked, favourited or in one of your lists.
+-- Only these get a full price snapshot + chart history (keeps the saved data small).
 function ns.IsHistoried(id)
-  return ns.db.watch[id] or ns.craftItems[id]
+  local db = ns.db
+  if db.watch[id] or db.favs[id] or (ns.craftItems and ns.craftItems[id]) then return true end
+  for _, list in pairs(db.lists) do if list[id] then return true end end
+  return false
 end
 
 -- Auction pools: your faction AH ("home") vs the neutral goblin AH ("neutral").
@@ -139,8 +144,7 @@ function ns.RecordPrice(id, price, qty, t, forcePoint, market, pool)
   if not id or not price or price <= 0 then return end
   t = t or time()
   local P, D, H = PoolStores(pool)
-  local prev = P[id]
-  P[id] = { t = t, p = price, q = qty or (prev and prev.q), m = market or (prev and t - prev.t < 3600 and prev.m) or nil }
+  -- a light daily low/market for every item seen (feeds the chart backfill when you start tracking it)
   local day = math.floor(t / 86400)
   D[id] = D[id] or {}
   local d = D[id]
@@ -149,7 +153,10 @@ function ns.RecordPrice(id, price, qty, t, forcePoint, market, pool)
   if price < e.lo then e.lo = price end
   if market then e.mk = market elseif not e.hasMk then e.mk = price end
   if market then e.hasMk = true end
+  -- full snapshot + chart history only for items you track (prices for the rest come from TSM / Auctionator)
   if ns.IsHistoried(id) then
+    local prev = P[id]
+    P[id] = { t = t, p = price, q = qty or (prev and prev.q), m = market or (prev and t - prev.t < 3600 and prev.m) or nil }
     H[id] = H[id] or {}
     local h = H[id]
     local last = h[#h]
@@ -162,14 +169,30 @@ function ns.RecordPrice(id, price, qty, t, forcePoint, market, pool)
   end
 end
 
+ns.DAILY_DAYS = 21 -- how long the light per-item daily lows are kept (backfill window)
+
+-- v4.0 shrink: drop full snapshots / history of items you no longer track
+-- (their light daily lows stay, so re-tracking one still backfills its chart).
+function ns.PruneUntracked()
+  local db, n = ns.db, 0
+  for _, store in ipairs({ db.prices, db.hist, db.nprices, db.nhist }) do
+    for id in pairs(store or {}) do
+      if not ns.IsHistoried(id) then store[id] = nil; n = n + 1 end
+    end
+  end
+  db.deals = {}
+  return n
+end
+
 function ns.PruneDaily()
-  local cutoff = ns.Today() - 60
+  local cutoff = ns.Today() - ns.DAILY_DAYS
   local function prune(store)
     if not store then return end
-    for _, d in pairs(store) do
+    for id, d in pairs(store) do
       for day, e in pairs(d) do
         if day < cutoff or type(e) ~= "table" then d[day] = nil end -- also drops v0.2 number format
       end
+      if next(d) == nil then store[id] = nil end
     end
   end
   prune(ns.db.daily)
@@ -324,6 +347,11 @@ ev:SetScript("OnEvent", function(_, e, arg)
     ns.Fire("Loaded")
   elseif e == "PLAYER_LOGIN" then
     ns.PruneDaily()
+    local n = ns.PruneUntracked()
+    if n > 0 and not ns.db.v4trimmed then
+      ns.db.v4trimmed = true
+      if ns.Print then ns.Print(("v4.0: trimmed %d untracked entries to shrink the saved data. Tracked items keep their full history."):format(n)) end
+    end
     ns.Fire("Login")
   elseif e == "MERCHANT_SHOW" then
     -- remember vendor buy prices (flux, thread, vials...) so crafting costs are right

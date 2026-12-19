@@ -173,11 +173,9 @@ local function Build(p)
   Header(p, L["Tracking"], RX, -330)
   widgets[#widgets + 1] = Check(p, L["Auto-track items you search on the Auction House"], RX, -354,
     function() return st().autotrack ~= false end, function(v) st().autotrack = v end)
-  widgets[#widgets + 1] = Check(p, L["Show the session tracker (mining / herbs / skinning / fishing)"], RX, -374,
-    function() return ns.SessionIsShown and ns.SessionIsShown() end, function(v) if ns.ShowSession then ns.ShowSession(v) end end)
-  widgets[#widgets + 1] = Check(p, L["Show the 'Worth Making' panel at profession windows"], RX, -394,
-    function() return not ns.db.bestPanelOff end, function(v) if ns.ShowBestPanel then ns.ShowBestPanel(v) end end)
-  widgets[#widgets + 1] = Check(p, L["Auto-scan whenever the cooldown is up (Auction House open)"], RX, -414,
+  widgets[#widgets + 1] = Check(p, L["Show AH price on item tooltips (bags, links, dungeon journal)"], RX, -374,
+    function() return st().tooltipPrice ~= false end, function(v) st().tooltipPrice = v end)
+  widgets[#widgets + 1] = Check(p, L["Auto-scan whenever the cooldown is up (Auction House open)"], RX, -394,
     function() return st().autoScan == true end, function(v) st().autoScan = v end)
   local scan = UI.Button(p, L["Full Scan"], 100, 20, function() ns.FullScan() end)
   scan:SetPoint("TOPLEFT", RX, -440)

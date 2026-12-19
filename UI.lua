@@ -772,7 +772,7 @@ ev:SetScript("OnEvent", function(_, e)
 end)
 
 UI.AddTab("Prices", 10, PricesPage, function() UI.RefreshPrices() end)
-UI.AddTab("Crafting", 20, CraftingPage, function() UI.RefreshCrafting() end)
+-- v4.0: charts-only build - the Crafting tab (and Crafting.lua) are no longer loaded
 
 ns.On("Loaded", function()
   BuildFrame()
