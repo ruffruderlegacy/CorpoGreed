@@ -2,8 +2,8 @@
 ## Title: |cff3987e5Corpo|rGreed
 ## Notes: Your own AH toolkit: full scans, price history, home & neutral auction pools, deals finder, sell/smelt/craft advisor, best crafts, favourites & custom lists, flip calculator, shopping list, sales log.
 ## Author: Ruff
-## Version: 3.4
-## OptionalDeps: Auctionator
+## Version: 3.5
+## OptionalDeps: Auctionator, TradeSkillMaster
 ## SavedVariables: CorpoGreedDB
 
 Seed.lua

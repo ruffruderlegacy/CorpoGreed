@@ -176,14 +176,21 @@ function ns.PruneDaily()
   prune(ns.db.ndaily)
 end
 
--- Current price for a pool: own data first, Auctionator as a fallback on the home pool.
+-- Current price for a pool: own data first, then TradeSkillMaster / Auctionator as
+-- fallbacks on the home pool (so we don't have to scan the whole AH ourselves).
 function ns.PoolPrice(id, pool)
   local P = PoolStores(pool)
   local p = P[id]
   if p then return p.p, p.q, p.t end
-  if pool ~= "neutral" and Auctionator and Auctionator.API and Auctionator.API.v1 then
-    local ok, v = pcall(Auctionator.API.v1.GetAuctionPriceByItemID, "CorpoGreed", id)
-    if ok and v then return v end
+  if pool ~= "neutral" then
+    if TSM_API and TSM_API.GetCustomPriceValue then
+      local ok, v = pcall(TSM_API.GetCustomPriceValue, "dbmarket", "i:" .. id)
+      if ok and v and v > 0 then return v end
+    end
+    if Auctionator and Auctionator.API and Auctionator.API.v1 then
+      local ok, v = pcall(Auctionator.API.v1.GetAuctionPriceByItemID, "CorpoGreed", id)
+      if ok and v then return v end
+    end
   end
 end
 
@@ -201,8 +208,28 @@ function ns.BuyCost(id)
   return ah, ah and "ah"
 end
 
+-- Seed an item's chart history from the daily lows we already collected before it
+-- was tracked, so a newly-watched item shows its past instead of a blank chart.
+function ns.BackfillHist(id, pool)
+  local _, D, H = PoolStores(pool)
+  if H[id] and #H[id] > 0 then return end        -- never clobber real history
+  local d = D[id]; if not d then return end
+  local days = {}
+  for day, e in pairs(d) do
+    if type(e) == "table" then days[#days + 1] = { day, e.mk or e.lo } end
+  end
+  if #days == 0 then return end
+  table.sort(days, function(a, b) return a[1] < b[1] end)
+  local h = {}
+  for _, dd in ipairs(days) do
+    if dd[2] then h[#h + 1] = { dd[1] * 86400 + 43200, math.floor(dd[2] + 0.5) } end
+  end
+  if #h > 0 then H[id] = h end
+end
+
 function ns.Stats(id, since, pool)
   local _, _, H = PoolStores(pool)
+  if (not H[id] or #H[id] == 0) and ns.IsHistoried(id) then ns.BackfillHist(id, pool) end
   local h = H[id]
   local pts = {}
   if h then for _, p in ipairs(h) do if not since or p[1] >= since then pts[#pts + 1] = p end end end
